@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.power.morediodes.MoreDiodes;
 import com.power.morediodes.components.functions.GlowLayout;
 import com.power.morediodes.components.functions.LedPhysics;
+import com.power.morediodes.components.functions.LedProbe;
 import com.power.morediodes.components.functions.ModLang;
 import com.power.morediodes.components.functions.RepairSupport;
 import com.power.morediodes.registry.ConfigFile;
@@ -114,7 +115,7 @@ public class LedBargraphComponent extends OrientableComponent
             thermal.addHeatSource(wire);
         }
         LedPhysics.addSentinelUnit(thermals); // keep last: see LedPhysics.addSentinelUnit
-        placed.customData = new Runtime(leds, ratedCurrent);
+        placed.customData = new Runtime(leds, ratedCurrent, new LedProbe(leds, saturationCurrent));
     }
 
     @Override
@@ -129,7 +130,7 @@ public class LedBargraphComponent extends OrientableComponent
         for (int i = 0; i < LEDS; i++) {
             if ((burnt & (1 << i)) != 0 || rt.leds[i] == null)
                 continue;
-            packed |= levelFor(rt.leds[i].current(), rt.ratedCurrent) << (2 * i);
+            packed |= levelFor(rt.probe().current(i), rt.ratedCurrent) << (2 * i);
         }
         if (packed != placed.get(LEVELS)) {
             placed.set(LEVELS, packed);
@@ -240,6 +241,6 @@ public class LedBargraphComponent extends OrientableComponent
     }
 
     /** Per-placement live LED wires (null entries are burnt LEDs), stashed via {@link PlacedComponent#customData}. */
-    private record Runtime(PNJunctionWire[] leds, double ratedCurrent) {
+    private record Runtime(PNJunctionWire[] leds, double ratedCurrent, LedProbe probe) {
     }
 }

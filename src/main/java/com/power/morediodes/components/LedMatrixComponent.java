@@ -37,6 +37,7 @@ import org.patryk3211.powergrid.utility.Lang;
 
 import com.power.morediodes.components.functions.LedPhysics;
 import com.power.morediodes.components.functions.RepairSupport;
+import com.power.morediodes.components.functions.LedProbe;
 
 import java.util.List;
 
@@ -176,7 +177,8 @@ public class LedMatrixComponent extends OrientableComponent
 
         // VCC-GND is "good" when it carries the diode activation voltage (10 % tolerance).
         double supplyCurrentNeeded = SUPPLY_NEEDED_FRACTION * activationVoltage / SUPPLY_LOAD_OHMS;
-        placed.customData = new Runtime(leds, supply, clearWire, ratedCurrent, supplyCurrentNeeded);
+        placed.customData = new Runtime(leds, supply, clearWire, ratedCurrent, supplyCurrentNeeded,
+                new LedProbe(leds, saturationCurrent));
     }
 
     @Override
@@ -191,7 +193,7 @@ public class LedMatrixComponent extends OrientableComponent
         for (int i = 0; i < DIODES; i++) {
             if ((burnt & (1 << i)) != 0 || rt.leds[i] == null)
                 continue;
-            if (rt.leds[i].current() >= POWERED_FRACTION * rt.ratedCurrent)
+            if (rt.probe.current(i) >= POWERED_FRACTION * rt.ratedCurrent)
                 powered |= 1 << i;
         }
 
@@ -339,12 +341,14 @@ public class LedMatrixComponent extends OrientableComponent
         final ElectricWire clear;
         final double ratedCurrent;
         final double supplyCurrentNeeded;
+        final LedProbe probe;
         int age;
         int badTicks;
         int prevPowered;
 
         Runtime(PNJunctionWire[] leds, ElectricWire supply, ElectricWire clear, double ratedCurrent,
-                double supplyCurrentNeeded) {
+                double supplyCurrentNeeded, LedProbe probe) {
+            this.probe = probe;
             this.leds = leds;
             this.supply = supply;
             this.clear = clear;

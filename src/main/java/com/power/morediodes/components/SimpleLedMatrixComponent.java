@@ -32,6 +32,7 @@ import java.util.List;
 import static com.power.morediodes.components.LedMatrixComponent.*;
 import com.power.morediodes.components.functions.LedPhysics;
 import com.power.morediodes.components.functions.RepairSupport;
+import com.power.morediodes.components.functions.LedProbe;
 
 /**
  * Plain 5x5 LED matrix, 10 pins, no memory and no supply pins.
@@ -104,7 +105,7 @@ public class SimpleLedMatrixComponent extends OrientableComponent
             thermal.addHeatSource(led);
         }
         LedPhysics.addSentinelUnit(thermals); // keep last: see LedPhysics.addSentinelUnit
-        placed.customData = new Runtime(leds, ratedCurrent);
+        placed.customData = new Runtime(leds, ratedCurrent, new LedProbe(leds, saturationCurrent));
     }
 
     @Override
@@ -118,7 +119,7 @@ public class SimpleLedMatrixComponent extends OrientableComponent
         int lit = 0;
         for (int i = 0; i < DIODES; i++) {
             if ((burnt & (1 << i)) == 0 && rt.leds[i] != null
-                    && rt.leds[i].current() >= LIT_FRACTION * rt.ratedCurrent)
+                    && rt.probe.current(i) >= LIT_FRACTION * rt.ratedCurrent)
                 lit |= 1 << i;
         }
         if (lit != placed.get(STATE)) {
@@ -213,10 +214,12 @@ public class SimpleLedMatrixComponent extends OrientableComponent
     private static final class Runtime {
         final PNJunctionWire[] leds;
         final double ratedCurrent;
+        final LedProbe probe;
 
-        Runtime(PNJunctionWire[] leds, double ratedCurrent) {
+        Runtime(PNJunctionWire[] leds, double ratedCurrent, LedProbe probe) {
             this.leds = leds;
             this.ratedCurrent = ratedCurrent;
+            this.probe = probe;
         }
     }
 }

@@ -6,6 +6,7 @@ import com.power.morediodes.registry.ConfigFile;
 import com.power.morediodes.MoreDiodes;
 import com.power.morediodes.components.functions.GlowLayout;
 import com.power.morediodes.components.functions.LedPhysics;
+import com.power.morediodes.components.functions.LedProbe;
 import com.power.morediodes.components.functions.ModLang;
 import com.power.morediodes.components.functions.RepairSupport;
 import net.minecraft.ChatFormatting;
@@ -169,7 +170,7 @@ public class SevenSegmentDisplayComponent extends OrientableComponent
             thermal.addHeatSource(led);
         }
         LedPhysics.addSentinelUnit(thermals); // keep last: see LedPhysics.addSentinelUnit
-        placed.customData = new Runtime(leds, ratedCurrent);
+        placed.customData = new Runtime(leds, ratedCurrent, new LedProbe(leds, saturationCurrent));
     }
 
     @Override
@@ -184,7 +185,7 @@ public class SevenSegmentDisplayComponent extends OrientableComponent
         for (int i = 0; i < SEGMENTS; i++) {
             if ((burnt & (1 << i)) != 0 || rt.leds[i] == null)
                 continue;
-            packed |= levelFor(rt.leds[i].current(), rt.ratedCurrent) << (2 * i);
+            packed |= levelFor(rt.probe().current(i), rt.ratedCurrent) << (2 * i);
         }
         if (packed != placed.get(LEVELS)) {
             placed.set(LEVELS, packed);
@@ -345,6 +346,6 @@ public class SevenSegmentDisplayComponent extends OrientableComponent
      * Per-placement live LED wires (null entries are burnt segments), stashed via
      * {@link PlacedComponent#customData}.
      */
-    private record Runtime(PNJunctionWire[] leds, double ratedCurrent) {
+    private record Runtime(PNJunctionWire[] leds, double ratedCurrent, LedProbe probe) {
     }
 }
